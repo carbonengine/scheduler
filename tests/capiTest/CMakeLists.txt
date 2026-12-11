@@ -18,6 +18,7 @@ set(SRC_FILES
 )
 
 add_executable(SchedulerCapiTest ${SRC_FILES})
+set_target_properties(SchedulerCapiTest PROPERTIES ENABLE_EXPORTS ON)
 
 get_target_property(SCHEDULER_INCLUDE_DIR Scheduler INTERFACE_INCLUDE_DIRECTORIES)
 

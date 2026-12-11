@@ -654,6 +654,7 @@ extern "C"
 		
         if (value)
         {
+			Py_IncRef( value );
 			args = value;
         }
         else
@@ -661,6 +662,8 @@ extern "C"
 			Py_IncRef( Py_None );
 			args = Py_None;
         }
+
+		Py_IncRef( klass );
 
 		bool ret = self->m_implementation->Send( args, klass );
 
@@ -795,7 +798,9 @@ extern "C"
 	static PyObject* PyScheduler_GetScheduler( )
 	{
 		GILRAII gil;
-		return ScheduleManager::GetThreadScheduleManager()->PythonObject();
+		PyObject* scheduler = ScheduleManager::GetThreadScheduleManager()->PythonObject();
+		Py_IncRef( scheduler );
+		return scheduler;
 	}
 
     /// @brief Yield execution of current tasklet. Tasklet is added to end of run queue
@@ -899,6 +904,8 @@ extern "C"
 			return -1;
 		}
 
+		Py_XINCREF( callable );
+
         Channel::SetChannelCallback( callable );
 
 		return 0;
@@ -925,6 +932,8 @@ extern "C"
         {
 			return -1;
         }
+
+		Py_XINCREF( callable );
 
 		ScheduleManager* currentScheduler = ScheduleManager::GetThreadScheduleManager();
 

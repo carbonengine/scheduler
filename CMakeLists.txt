@@ -47,7 +47,7 @@ target_link_libraries(Scheduler
         PUBLIC
         CcpCore
         PRIVATE
-        Python3::Python
+        Python3::Module
 )
 
 get_target_property(GREENLET_INCLUDE_DIR Greenlet INTERFACE_INCLUDE_DIRECTORIES)
