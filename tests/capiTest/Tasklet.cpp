@@ -32,7 +32,6 @@ TEST_F( TaskletCapi, PyTasklet_New )
     // Clean
 	Py_XDECREF( tasklet );
     Py_XDECREF( taskletArgs );
-	Py_XDECREF( fooCallable );
 
 }
 
@@ -93,7 +92,6 @@ TEST_F( TaskletCapi, PyTasklet_Setup )
 	// Clean
 	Py_XDECREF( tasklet );
 	Py_XDECREF( taskletArgs );
-	Py_XDECREF( fooCallable );
 }
 
 TEST_F( TaskletCapi, PyTasklet_Setup_ReferenceCount )
@@ -131,7 +129,6 @@ TEST_F( TaskletCapi, PyTasklet_Setup_ReferenceCount )
 	EXPECT_EQ( Py_REFCNT(tasklet), 1);
 
 	// Clean
-	Py_DECREF(fooCallable);
 	Py_DECREF(taskletArgs);
 	Py_DECREF(tasklet);
 	Py_DECREF(callableArgs);
@@ -194,6 +191,8 @@ TEST_F( TaskletCapi, PyTasklet_Insert )
 	EXPECT_EQ( m_api->PyTasklet_Alive( reinterpret_cast<PyTaskletObject*>( tasklet ) ), 0 );
 
     EXPECT_EQ( m_api->PyTasklet_Insert( reinterpret_cast<PyTaskletObject*>( tasklet ) ), -1 );
+	EXPECT_NE( PyErr_Occurred(), nullptr );
+	PyErr_Clear();
 
     // Clean
 	Py_XDECREF( tasklet );
@@ -223,7 +222,6 @@ TEST_F( TaskletCapi, PyTasklet_Check )
 	EXPECT_FALSE( m_api->PyTasklet_Check( m_schedulerModule ) );
 
     Py_XDECREF( tasklet );
-	Py_XDECREF( fooCallable );
 }
 
 TEST_F( TaskletCapi, PyTasklet_GetBlockTrap )
