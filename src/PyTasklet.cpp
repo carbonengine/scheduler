@@ -1364,7 +1364,8 @@ static PyObject*
 		Py_IncRef( Py_None );
 		PyTuple_SetItem( exitArgs, 2, Py_None );
 
-        if( !PyObject_CallNoArgs( enterCallable ) )
+        PyObject* enterResult = PyObject_CallNoArgs( enterCallable );
+        if( !enterResult )
 		{
 			Py_DecRef( enterCallable );
 			Py_DecRef( exitCallable );
@@ -1373,6 +1374,7 @@ static PyObject*
 			return nullptr;
 		}
 
+        Py_DecRef( enterResult );
         Py_DecRef( enterCallable );
     }
 
@@ -1421,19 +1423,26 @@ static PyObject*
 				PyErr_DisplayException( exceptionHandlerRaisedException );
 				Py_DECREF( exceptionHandlerRaisedException );
 			}
+			else
+			{
+				Py_DECREF( exceptionHandlerResult );
+			}
 		}
 
         PyErr_SetExcInfo( nullptr, nullptr, nullptr );
 
         if (exitCallable)
         {
-			if( !PyObject_Call( exitCallable, exitArgs, nullptr ) )
+			PyObject* exitResult = PyObject_Call( exitCallable, exitArgs, nullptr );
+			Py_DecRef( exitArgs );
+			if( !exitResult )
 			{
 				Py_DecRef( contextManager );
 				Py_DecRef( exitCallable );
 				return nullptr;
 			}
 
+            Py_DecRef( exitResult );
             Py_DecRef( contextManager );
             Py_DecRef( exitCallable );
         }
@@ -1443,13 +1452,17 @@ static PyObject*
 
     if( exitCallable )
 	{
-        if (!PyObject_Call(exitCallable, exitArgs, nullptr))
+        PyObject* exitResult = PyObject_Call( exitCallable, exitArgs, nullptr );
+        Py_DecRef( exitArgs );
+        if( !exitResult )
         {
 			Py_DecRef( exitCallable );
 			Py_DecRef( contextManager );
+			Py_DecRef( result );
 			return nullptr;
         }
 
+        Py_DecRef( exitResult );
         Py_DecRef( exitCallable );
 		Py_DecRef( contextManager );
 	}
