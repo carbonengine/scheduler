@@ -633,3 +633,41 @@ struct ChannelCapi : public InterpreterWithSchedulerModule{};
 		EXPECT_EQ( m_api->PyChannel_GetBalance( channel ), 0 );
 		Py_DecRef( reinterpret_cast<PyObject*>( channel ) );
 	}
+
+    TEST_F( ChannelCapi, PyChannel_SendException_ReferenceCount )
+    {
+	    // Block a tasklet on receive
+		EXPECT_EQ( PyRun_SimpleString( "class SentException(Exception):\n"
+									   "   pass\n"
+									   "channel = scheduler.channel()\n"
+									   "def receive():\n"
+									   "   try:\n"
+									   "      channel.receive()\n"
+									   "   except SentException:\n"
+									   "      pass\n"
+									   "scheduler.tasklet(receive)()\n"
+									   "scheduler.run()\n" ),
+				   0 );
+
+	    PyObject* channel = PyObject_GetAttrString( m_mainModule, "channel" );
+		ASSERT_NE( channel, nullptr );
+	    PyObject* exception = PyObject_GetAttrString( m_mainModule, "SentException" );
+		ASSERT_NE( exception, nullptr );
+	    PyObject* value = Py_BuildValue( "(i)", 1 );
+		ASSERT_NE( value, nullptr );
+	    const Py_ssize_t exceptionReferenceCount = Py_REFCNT( exception );
+	    const Py_ssize_t valueReferenceCount = Py_REFCNT( value );
+
+	    // Send the exception and let the receiver handle it
+		EXPECT_EQ( m_api->PyChannel_SendException( reinterpret_cast<PyChannelObject*>( channel ), exception, value ), 0 );
+		EXPECT_EQ( PyRun_SimpleString( "scheduler.run()\n" ), 0 );
+
+	    // References owned by the caller must be left untouched
+		EXPECT_EQ( Py_REFCNT( exception ), exceptionReferenceCount );
+		EXPECT_EQ( Py_REFCNT( value ), valueReferenceCount );
+
+	    // Clean
+	    Py_DECREF( value );
+	    Py_DECREF( exception );
+	    Py_DECREF( channel );
+    }

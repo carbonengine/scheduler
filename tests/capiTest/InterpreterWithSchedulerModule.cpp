@@ -315,7 +315,6 @@ void InterpreterWithSchedulerModule::SetUp()
 		PySys_WriteStdout( "Failed inserting _scheduler into sys.modules" );
 		exit( -1 );
 	}
-	Py_DecRef(sys_modules);
 
 	if ( !m_schedulerModule )
 	{
@@ -400,7 +399,6 @@ PyTaskletObject* InterpreterWithSchedulerModule::CreateTasklet()
 
 	// Clean
 	Py_XDECREF( taskletArgs );
-	Py_XDECREF( fooCallable );
 
     return tasklet;
 }
