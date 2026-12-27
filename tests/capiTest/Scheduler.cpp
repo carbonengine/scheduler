@@ -496,3 +496,57 @@ TEST_F( SchedulerCapi, PyScheduler_GetTaskletsSwitchedLastRunWithTimeout )
 	// This shows a switchting to and from the main tasklet
 	EXPECT_EQ( m_api->PyScheduler_GetTaskletsSwitchedLastRunWithTimeout(), 6 );
 }
+
+TEST_F( SchedulerCapi, PyScheduler_GetScheduler_ReturnsNewReference )
+{
+	const Py_ssize_t referenceCount = Py_REFCNT( m_mainScheduler );
+
+	PyObject* scheduler = m_api->PyScheduler_GetScheduler();
+	EXPECT_EQ( scheduler, m_mainScheduler );
+	EXPECT_EQ( Py_REFCNT( m_mainScheduler ), referenceCount + 1 );
+
+	// Clean
+	Py_XDECREF( scheduler );
+}
+
+TEST_F( SchedulerCapi, PyScheduler_SetChannelCallback_ReferenceCount )
+{
+	EXPECT_EQ( PyRun_SimpleString( "def channel_callback(channel, tasklet, sending, willblock):\n"
+								   "   pass\n" ),
+			   0 );
+	PyObject* callback = PyObject_GetAttrString( m_mainModule, "channel_callback" );
+	ASSERT_NE( callback, nullptr );
+	const Py_ssize_t referenceCount = Py_REFCNT( callback );
+
+	// The scheduler holds its own reference while the callback is set
+	EXPECT_EQ( m_api->PyScheduler_SetChannelCallback( callback ), 0 );
+	EXPECT_EQ( Py_REFCNT( callback ), referenceCount + 1 );
+
+	// And releases only that reference when it is removed
+	EXPECT_EQ( m_api->PyScheduler_SetChannelCallback( nullptr ), 0 );
+	EXPECT_EQ( Py_REFCNT( callback ), referenceCount );
+
+	// Clean
+	Py_DECREF( callback );
+}
+
+TEST_F( SchedulerCapi, PyScheduler_SetScheduleCallback_ReferenceCount )
+{
+	EXPECT_EQ( PyRun_SimpleString( "def schedule_callback(previous, next):\n"
+								   "   pass\n" ),
+			   0 );
+	PyObject* callback = PyObject_GetAttrString( m_mainModule, "schedule_callback" );
+	ASSERT_NE( callback, nullptr );
+	const Py_ssize_t referenceCount = Py_REFCNT( callback );
+
+	// The scheduler holds its own reference while the callback is set
+	EXPECT_EQ( m_api->PyScheduler_SetScheduleCallback( callback ), 0 );
+	EXPECT_EQ( Py_REFCNT( callback ), referenceCount + 1 );
+
+	// And releases only that reference when it is removed
+	EXPECT_EQ( m_api->PyScheduler_SetScheduleCallback( nullptr ), 0 );
+	EXPECT_EQ( Py_REFCNT( callback ), referenceCount );
+
+	// Clean
+	Py_DECREF( callback );
+}
